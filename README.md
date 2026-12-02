@@ -60,4 +60,14 @@ Starts from the light check's guess; drag on the ball (or press a direction) to 
 
 Edges between objects (big depth jumps) are left unlabelled rather than guessed. `depth.js` = photo → depth → surface directions → light guess, shared by both light pages.
 
+## Phase 3: Practice (`practice.html`)
+
+1. Choose a reference. Step 1 shows it squinted in 2 values; step 2 (3 values) and step 3 (full study) unlock after you've compared a study at the step before (step lock).
+2. Photograph your study and tap the 4 corners of the area you drew in. A perspective map (`homography`, `straighten`) turns the tilted photo back into a flat rectangle the size of the reference.
+3. Both pictures are stretched to full range (`normalise`, so grey paper doesn't matter), squinted, and sorted into value families. **Values match %** = share in the same family; the biggest areas that drift are circled with "too light / too dark in a shadow / light / half-tone area" (`compareValues`).
+4. Ghost mode fades the reference over your study. Save to the progress gallery (grouped by week, average match per week; kept in your browser).
+5. Eye drills on the same reference: **Which is lighter?** (two spots with close values but very different colours, `trickyPair`) and **Find the darkest dark**. Both show the answer in grey afterwards.
+
+"Guess the light" and "find the terminator" drills wait for the Phase 1 verdict, since they'd trust the automatic light guess.
+
 The plan lives in the Obsidian vault (`Projects/Paused projects/Squint AI`).

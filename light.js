@@ -18,7 +18,7 @@ export function normals(height, w, h, scale = 1) {
 }
 
 // Solve a small square system A·x = b (Gaussian elimination). A is a list of rows.
-function solve(A, b) {
+export function solve(A, b) {
   const k = b.length, M = A.map((r, i) => [...r, b[i]]);
   for (let c = 0; c < k; c++) {
     let p = c;
