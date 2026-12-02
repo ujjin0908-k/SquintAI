@@ -33,6 +33,17 @@ node --test
 | Saturation | Strong colour vs nearly grey | Brightest channel minus darkest channel |
 | Export | Hex codes and a PNG swatch sheet; download any view | Canvas → PNG |
 
-Files: `squint.js` = all the maths (no page code, so it can be tested), `app.js` = buttons and drawing, `index.html` = layout.
+Files: `squint.js` = all the maths (no page code, so it can be tested), `app.js` = buttons and drawing, `index.html` = layout, `style.css` = shared look.
 
-The plan lives in the Obsidian vault (`Projects/Paused projects/Squint AI`). Next is Phase 1: the light-direction test.
+## Phase 1: light check (`light-check.html`)
+
+Can Squint find where the light comes from in one photo? Go = right on 16 of 20 test photos with known lamp positions.
+
+1. **Depth Anything V2 (small)** guesses how near each pixel is. It runs in your browser with [transformers.js](https://huggingface.co/docs/transformers.js); the model (tens of MB) downloads once from Hugging Face, so this page needs the internet the first time.
+2. **Surface directions** (`normals`): the slope of the depth tells which way each bit of surface faces.
+3. **Light direction** (`fitLight`): brightness ≈ how much a surface faces the light + fill light. A least-squares fit finds the light arrow; shadowed pixels are dropped and the fit redone.
+4. **Scorecard**: click where the lamp really was; it counts right answers (within 45°) and gives GO / NO-GO at 20 photos. Kept in your browser; copy it into the vault.
+
+Files: `light.js` = the maths (tested on synthetic balls in `light.test.js`), `light-check.js` + `light-check.html` = the page.
+
+The plan lives in the Obsidian vault (`Projects/Paused projects/Squint AI`).
