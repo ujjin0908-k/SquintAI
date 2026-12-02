@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Squint AI Practice</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <style>
 #view,#drill{cursor:crosshair}
@@ -13,11 +13,11 @@
 .score{font-size:28px;font-weight:800;margin:0;line-height:1.1}
 .spots{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:4px;font-size:14px}
 .spots i{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font:800 12px Archivo;font-style:normal;color:#fff;margin-right:6px}
-.prompt{background:var(--panel);border-radius:12px;padding:10px 12px;font-weight:600;margin:0}
+.prompt{background:var(--mat);box-shadow:0 0 0 1px var(--line);border-radius:4px;padding:10px 12px;font-weight:600;margin:0}
 section{margin-top:32px}
 .drills{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
 @media(max-width:860px){.drills{grid-template-columns:minmax(0,1fr)}}
-.dstage{background:var(--panel);border-radius:14px;display:grid;place-items:center;min-height:200px;overflow:hidden}
+.dstage{background:radial-gradient(ellipse 70% 60% at 50% 0%,light-dark(#fffaf0,#3a3027),transparent 75%),var(--panel);border-radius:4px;display:grid;place-items:center;min-height:200px;overflow:hidden;padding:clamp(22px,4vw,40px)}
 #drill{display:block;max-width:100%;max-height:60vh;height:auto}
 .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .card{border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:13px;position:relative}

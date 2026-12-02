@@ -10,10 +10,9 @@ binding = "ASSETS"
 run_worker_first = ["/api/*"]
 
 # Daily counters for the teacher's limits, and beta feedback.
-# Replace the id with the one printed by: npx wrangler kv namespace create SQUINT
+# No id: wrangler creates this storage on the first deploy and reuses it after that.
 [[kv_namespaces]]
 binding = "SQUINT"
-id = "PASTE_KV_NAMESPACE_ID_HERE"
 
 [vars]
 DAILY_LIMIT = "200"        # teacher answers per day, whole site

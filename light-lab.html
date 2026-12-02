@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Squint AI Light Lab</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <style>
 #view{cursor:crosshair}
-.twin{background:var(--panel);border-radius:14px;padding:10px;display:grid;justify-items:center;gap:4px}
+.twin{background:var(--panel);border-radius:4px;padding:10px;display:grid;justify-items:center;gap:4px}
 #twin{width:260px;height:220px;max-width:100%;touch-action:none;cursor:grab;border-radius:10px}
 .pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:300px}
 .pad button{justify-content:center;padding:0 6px;font-size:13px;min-height:36px}
@@ -17,7 +17,7 @@
 .legend{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:14px}
 .legend li{display:flex;gap:8px;align-items:center}
 .legend i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:800 12px Archivo;font-style:normal;border:1px solid var(--line)}
-.explain{background:var(--panel);border-radius:12px;padding:12px;font-size:14px}
+.explain{background:var(--mat);box-shadow:0 0 0 1px var(--line);border-radius:4px;padding:12px;font-size:14px}
 .explain b{font-size:16px}
 .chips{display:flex;gap:8px;margin:6px 0}
 .chips div{font-size:12px;color:var(--mute)}

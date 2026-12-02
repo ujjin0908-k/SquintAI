@@ -100,10 +100,9 @@ You need a Cloudflare account and an Anthropic API key. Run these from the repo 
 
 1. `npm install`
 2. `npx wrangler login`
-3. `npx wrangler kv namespace create SQUINT`, then paste the printed id into `wrangler.toml` (replace `PASTE_KV_NAMESPACE_ID_HERE`).
-4. `npx wrangler secret put ANTHROPIC_API_KEY` and paste the key when asked. It is stored by Cloudflare, never in the code.
-5. `npx wrangler deploy`. It prints the site's address (`https://squint-ai.<your-subdomain>.workers.dev`).
-6. In the Anthropic Console, set a monthly spend limit for the key.
+3. `npx wrangler deploy`. The first deploy also creates the KV storage. It prints the site's address (`https://squint-ai.<your-subdomain>.workers.dev`).
+4. `npx wrangler secret put ANTHROPIC_API_KEY` and paste the key when asked. It is stored by Cloudflare, never in the code. (Or add it in the dashboard: Workers → squint-ai → Settings → Variables and Secrets.)
+5. In the Anthropic Console, set a monthly spend limit for the key.
 
 Read feedback: `npx wrangler kv key list --binding SQUINT --prefix fb: --remote`, then `npx wrangler kv key get --binding SQUINT --remote "<key>"`.
 
