@@ -1,45 +1,89 @@
-// Landing page: the hero strip is drawn by Squint's own code on a sample ball, plus the feedback form.
-import { valueLevels, snap, lumaOf } from './squint.js';
-import { lightParts } from './light.js';
+// Landing page: a live still life you relight with the pointer, the same still life broken down as you scroll,
+// the demo video, and the feedback form.
+import { render, lampFrom } from './stilllife.js';
+import { boxBlur, valueLevels, snap } from './squint.js';
 
 const $ = id => document.getElementById(id);
-const W = 360, H = 270, R = 95, CX = 170, CY = 125, FLOOR = 205, L = [-0.55, -0.6, 0.58];
-const COLOURS = [[255, 243, 176], [255, 138, 76], [91, 42, 134], [79, 139, 255], [20, 18, 26]];
+const hero = $('hero'), study = $('study');
+const COLOURS = [[255, 243, 176], [255, 138, 76], [91, 42, 134], [79, 139, 255], [20, 18, 26]];   // the five parts, as in Light Lab
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let pointer = [0.2, 0.28], scene = null, cache = {}, mode = 'squint', touched = false;
 
-// The sample: a ball lit from the upper left, bounce light from the table, a cast shadow down-right.
-const rgb = new Float32Array(W * H * 3), nrm = new Float32Array(W * H * 3), gray = new Float32Array(W * H);
-for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-  const i = y * W + x, dx = (x - CX) / R, dy = (y - CY) / R, r2 = dx * dx + dy * dy;
-  let c, n;
-  if (r2 < 1) {
-    n = [dx, dy, Math.sqrt(1 - r2)];
-    const lit = Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]), bounce = lit ? 0 : Math.max(0, dy) * 0.5;
-    c = [40 + 205 * lit + 70 * bounce, 32 + 150 * lit + 45 * bounce, 50 + 80 * lit + 20 * bounce];
-  } else if (y > FLOOR) {
-    n = [0, -0.8, 0.6];
-    const ex = (x - CX - 70) / 120, ey = (y - FLOOR - 18) / 20;
-    c = ex * ex + ey * ey < 1 ? [40, 36, 62] : [205, 160, 120];
-  } else { n = [0, 0, 0]; c = [88, 96, 130]; }
-  rgb.set(c, i * 3); nrm.set(n, i * 3); gray[i] = lumaOf(...c);
+// Pictures for each breakdown step, made from the last render.
+function picture(r, m) {
+  if (m === 'photo') return r.rgba;
+  if (cache[m]) return cache[m];
+  const n = r.w * r.h, out = new Uint8ClampedArray(n * 4), rad = Math.max(2, Math.round(r.w / 70));
+  if (m === 'squint') {
+    const ch = [0, 1, 2].map(c => boxBlur(Float32Array.from({ length: n }, (_, i) => r.rgba[i * 4 + c]), r.w, r.h, rad));
+    for (let i = 0; i < n; i++) out.set([ch[0][i], ch[1][i], ch[2][i], 255], i * 4);
+  } else if (m === 'parts') {
+    for (let i = 0; i < n; i++) {
+      const g = r.gray[i], k = r.parts[i];
+      out.set(k ? [...COLOURS[k - 1].map(c => g * 0.35 + c * 0.65), 255] : [g, g, g, 255], i * 4);
+    }
+  } else {
+    const soft = cache.soft ??= boxBlur(r.gray, r.w, r.h, rad), lv = valueLevels(soft, m === 'v2' ? 2 : 3);
+    const tones = m === 'v2' ? [58, 222] : [52, 138, 226];   // shown as clearly separate pencil tones, so the lesson reads at a glance
+    for (let i = 0; i < n; i++) { const v = tones[lv.indexOf(snap(soft[i], lv))]; out.set([v, v, v, 255], i * 4); }
+  }
+  return (cache[m] = out);
 }
 
-function panel(caption, pixel, note) {
-  const fig = document.createElement('figure'), cv = document.createElement('canvas'), cap = document.createElement('figcaption');
-  cv.width = W; cv.height = H;
-  const img = new ImageData(W, H);
-  for (let i = 0; i < W * H; i++) img.data.set([...pixel(i), 255], i * 4);
-  cv.getContext('2d').putImageData(img, 0, 0);
-  const t = document.createElement('b'); t.textContent = caption; cap.append(t, note); fig.append(cv, cap);   // a museum label
-  $('strip').append(fig);
+function paint(canvas, r, m) {
+  if (canvas.width !== r.w) { canvas.width = r.w; canvas.height = r.h; }
+  canvas.getContext('2d').putImageData(new ImageData(picture(r, m), r.w, r.h), 0, 0);
 }
-const lv2 = valueLevels(gray, 2), lv3 = valueLevels(gray, 3), parts = lightParts(gray, nrm, L);
-panel('The reference', i => [rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]], 'Sample ball, lamp at upper left');
-panel('Squint: 2 values', i => { const v = snap(gray[i], lv2); return [v, v, v]; }, 'Light family and shadow family');
-panel('3 values', i => { const v = snap(gray[i], lv3); return [v, v, v]; }, 'Adds the half-tone');
-panel('The five parts of the light', i => {
-  const k = parts[i], g = gray[i];
-  return k ? COLOURS[k - 1].map(c => g * 0.4 + c * 0.6) : [g, g, g];
-}, 'Highlight, light, core shadow, reflected light, cast shadow');
+
+// Render small while the lamp moves, sharp once it rests (a sharp frame takes ~0.1 s).
+let frame = 0, sharpTimer = 0;
+function relight(sharp) {
+  scene = sharp ? render(640, 400, lampFrom(...pointer)) : render(320, 200, lampFrom(...pointer));
+  cache = {};
+  paint(hero, scene, 'photo'); paint(study, scene, mode);
+}
+function moveLamp(mx, my) {
+  pointer = [Math.min(1, Math.max(0, mx)), Math.min(1, Math.max(0, my))];
+  if (!frame) frame = requestAnimationFrame(() => { frame = 0; relight(false); });
+  clearTimeout(sharpTimer); sharpTimer = setTimeout(() => relight(true), 180);
+}
+
+// The pointer anywhere on the page is the lamp; on touch, drag either picture.
+addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch') return;
+  touched = true; moveLamp(e.clientX / innerWidth, e.clientY / innerHeight);
+});
+for (const c of [hero, study]) c.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'touch') return;
+  const r = c.getBoundingClientRect(); touched = true; moveLamp((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+});
+
+// Until someone moves it, the lamp drifts slowly round the table (only while a picture is on screen).
+let visible = new Set();
+const seen = new IntersectionObserver(es => es.forEach(e => (e.isIntersecting ? visible.add(e.target) : visible.delete(e.target))));
+seen.observe(hero); seen.observe(study);
+if (!still) setInterval(() => {
+  if (touched || !visible.size || document.hidden) return;
+  const t = performance.now() / 1000;
+  pointer = [0.5 + 0.4 * Math.cos(t / 2.6), 0.32 + 0.14 * Math.sin(t / 1.9)];
+  relight(false);
+}, 140);
+
+// Scrolling through the steps changes how the pinned still life is shown.
+const steps = [...$('steps').children];
+const stepWatch = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  steps.forEach(s => s.classList.toggle('on', s === e.target));
+  mode = e.target.dataset.mode; $('study-cap').textContent = e.target.dataset.cap;
+  if (scene) paint(study, scene, mode);
+}), { rootMargin: '-45% 0px -45% 0px' });
+steps.forEach(s => stepWatch.observe(s));
+
+// The tape ticker loops seamlessly when its text is doubled.
+$('ticker').textContent = $('ticker').textContent.repeat(4);
+
+relight(true);
+steps[0].classList.add('on');
 
 // Show the demo video only if it's there.
 const video = $('video'), reveal = () => { $('demo').hidden = false; };
