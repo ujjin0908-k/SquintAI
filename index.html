@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Squint AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111015);--ink:light-dark(#15131a,#efedf3);--mute:light-dark(#5d5966,#a7a2b0);--line:light-dark(#e4e1ea,#2a2731);--panel:light-dark(#f5f3f8,#1a1820);--warm:light-dark(#e85a1c,#ff8a4c);--cool:light-dark(#3150e6,#7d93ff)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif}
+main{max-width:1280px;margin:0 auto;padding:20px max(3vw,16px) 40px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin-bottom:16px}
+h1{font-size:32px;font-weight:800;letter-spacing:-.02em;margin:0}
+h2{font-size:15px;margin:0 0 6px}
+header p{margin:0;color:var(--mute)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+@media(max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;border-radius:14px;background:var(--panel);min-height:320px;display:grid;place-items:center;overflow:hidden;outline:2px dashed transparent;outline-offset:-8px}
+.stage.over{outline-color:var(--warm)}
+#view{display:block;max-width:100%;max-height:78vh;height:auto}
+.empty{text-align:center;padding:24px;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
+.side{display:flex;flex-direction:column;gap:16px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+button,.file{font:600 14px Archivo,sans-serif;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible,.file:focus-within{outline:3px solid var(--warm);outline-offset:2px}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+label{font-size:14px;font-weight:600;display:flex;justify-content:space-between}
+input[type=range]{width:100%;accent-color:var(--warm)}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+[hidden]{display:none!important}
+.group h3{font-size:13px;color:var(--mute);margin:8px 0 4px;font-weight:600}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
+.sw div{border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:12px;line-height:1.3}
+.sw i{display:grid;place-items:center;height:44px;font:800 13px Archivo;font-style:normal}
+.sw span{display:block;padding:4px 6px;user-select:all}
+.sw em{font-style:normal;color:var(--mute);display:block;user-select:none}
+#status{font-size:13px;color:var(--mute);min-height:1.3em;margin:0}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Squint AI</h1><p>Phase 0 · squint, values and colour. Everything runs on your device; nothing is uploaded.</p></header>
+  <div class="layout">
+    <div class="stage" id="stage">
+      <div class="empty" id="empty"><b>Drop a reference here</b>or choose a file, or paste an image</div>
+      <canvas id="view" hidden aria-label="Your reference, shown in the chosen study mode"></canvas>
+    </div>
+    <div class="side">
+      <div class="row">
+        <label class="file">Choose image<input type="file" id="file" accept="image/*"></label>
+        <button id="sample">Try a sample</button>
+      </div>
+      <div>
+        <h2 id="view-h">Study</h2>
+        <div class="seg" id="views" role="group" aria-labelledby="view-h">
+          <button data-v="values" aria-pressed="true">Values</button>
+          <button data-v="planes" aria-pressed="false">Blocky planes</button>
+          <button data-v="colour" aria-pressed="false">Colour</button>
+          <button data-v="warmcool" aria-pressed="false">Warm / cool</button>
+          <button data-v="blocks" aria-pressed="false">Flat colour blocks</button>
+          <button data-v="saturation" aria-pressed="false">Saturation</button>
+        </div>
+        <p class="hint" id="explain"></p>
+      </div>
+      <div id="k-box">
+        <h2 id="k-h">Number of values</h2>
+        <div class="seg" id="ks" role="group" aria-labelledby="k-h">
+          <button data-k="2" aria-pressed="false">2</button>
+          <button data-k="3" aria-pressed="true">3</button>
+          <button data-k="5" aria-pressed="false">5</button>
+          <button data-k="0" aria-pressed="false">Full</button>
+        </div>
+      </div>
+      <div>
+        <label for="blur">Squint <output id="blur-o"></output></label>
+        <input type="range" id="blur" min="0" max="20" value="4">
+        <p class="hint">Blur hides small details so you see the big shapes, like squinting.</p>
+      </div>
+      <div id="block-box" hidden>
+        <label for="block">Block size <output id="block-o"></output></label>
+        <input type="range" id="block" min="8" max="48" step="4" value="20">
+      </div>
+      <div class="row">
+        <button id="hold">Hold to see original</button>
+        <button id="save">Download this view</button>
+      </div>
+      <div id="pal-box" hidden>
+        <h2>Palette</h2>
+        <div id="pal"></div>
+        <div class="row" style="margin-top:8px">
+          <button id="copy">Copy hex codes</button>
+          <button id="sheet">Download swatch sheet</button>
+        </div>
+      </div>
+      <p id="status" role="status"></p>
+    </div>
+  </div>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
