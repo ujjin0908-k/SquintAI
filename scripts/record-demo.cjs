@@ -19,8 +19,10 @@ const OUT = path.join(__dirname, '..', 'media');
     await p.mouse.move(b.x + b.width * from[0], b.y + b.height * from[1]); await p.mouse.down();
     await p.mouse.move(b.x + b.width * to[0], b.y + b.height * to[1], { steps }); await p.mouse.up();
   };
-  await p.goto(BASE + '/'); await p.waitForSelector('#strip canvas'); await pause(4000);
-  await p.mouse.wheel(0, 500); await pause(2500);
+  await p.goto(BASE + '/'); await p.waitForSelector('#hero'); await pause(2500);
+  for (let i = 0; i <= 40; i++) { await p.mouse.move(80 + i * 28, 240 + Math.sin(i / 6) * 160); await pause(70); }   // sweep the lamp
+  await pause(1200);
+  for (let k = 0; k < 4; k++) { await p.evaluate(k => document.querySelectorAll('#steps li')[k].scrollIntoView({ block: 'center', behavior: 'smooth' }), k); await pause(2600); }
 
   await p.goto(BASE + '/basics.html'); await p.click('#sample'); await pause(1500);
   for (const k of ['2', '3', '5']) { await p.click(`#ks [data-k="${k}"]`); await pause(1600); }
