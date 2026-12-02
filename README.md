@@ -70,4 +70,19 @@ Edges between objects (big depth jumps) are left unlabelled rather than guessed.
 
 "Guess the light" and "find the terminator" drills wait for the Phase 1 verdict, since they'd trust the automatic light guess.
 
+## Phase 4: Structure (`structure.html`)
+
+Face points come from Google's **MediaPipe Face Landmarker** (478 points + a head-pose matrix), running in the browser. The model file is kept in `models/face_landmarker.task` (Apache-2.0, from Google's MediaPipe model hosting) so the page needs no model download; the MediaPipe library itself loads from jsDelivr.
+
+| Layer | How |
+|---|---|
+| 1 · Loomis | Centre line through the face's midline points; hairline / brow / nose / chin lines at equal thirds; cranium ball set back from the brow; the visible side plane on the side the face turns away from (`loomis`) |
+| 2 · Asaro planes | MediaPipe's face mesh; neighbouring triangles that face the same way (within the "plane size" angle) are merged into one plane (`planes`), each filled with one value for the chosen light |
+| 3 · Rhythm lines | Smooth curves (`smooth`) through landmark paths: brow ridges, upper lids, brow → beside the nose → mouth corner, mouth, jaw. Reilly-style, approximate |
+| Head angle | Turn, nod, tilt from the pose matrix (`frameFromMatrix`), with a landmark-only fallback (`headFrame`) |
+| Plane value quiz | Outlines one plane; you guess 1 (darkest) – 10 (lightest); the answer is that plane's average value in the photo, on this face's own scale. Within 1 counts |
+| Layers check | "Do the layers line up?" Yes/No per face; Phase 4 passes at 8 |
+
+Works best on photos and statues; drawn and anime faces are often not found.
+
 The plan lives in the Obsidian vault (`Projects/Paused projects/Squint AI`).
