@@ -2,6 +2,7 @@
 import { blurChannels, lumaOf, hex } from './squint.js';
 import { DIRECTIONS, PARTS, lightParts, relight, lightFromPoint, lightFromAngle } from './light.js';
 import { readScene, sampleBall } from './depth.js';
+import { teacherPanel, jpeg } from './teacher.js';
 
 const $ = id => document.getElementById(id);
 const cv = $('view'), ctx = cv.getContext('2d');
@@ -187,3 +188,19 @@ stage.addEventListener('drop', e => { e.preventDefault(); stage.classList.remove
 window.addEventListener('paste', e => { const f = [...e.clipboardData.files].find(f => f.type.startsWith('image/')); if (f) file(f); });
 $('sample').addEventListener('click', async () => open(await sampleBall(), 'sample ball'));
 tally();
+
+// AI teacher: the photo plus what Squint measured (light direction, share of each light part).
+teacherPanel($('teacher'), () => {
+  if (!scene) return null;
+  const angle = (Math.atan2(-photoL[1], photoL[0]) * 180 / Math.PI + 360) % 360, count = [0, 0, 0, 0, 0, 0];
+  for (const k of parts) count[k]++;
+  const labelled = parts.length - count[0] || 1;
+  return {
+    images: [jpeg(scene.photo)],
+    context: {
+      page: 'Light Lab',
+      lightComesFrom: { degrees: Math.round(angle), note: '0 = right, 90 = top, 180 = left, in the picture', setBy: scene.fit && photoL === scene.fit.dir ? 'Squint\'s guess' : 'the learner' },
+      shareOfEachLightPart: Object.fromEntries(PARTS.map((p, k) => [p, Math.round(100 * count[k + 1] / labelled) + '%'])),
+    },
+  };
+});

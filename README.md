@@ -6,17 +6,18 @@ This is **Phase 0**: plain image maths in the browser. No AI, no server, nothing
 
 ## Run it
 
-It's a static page, but browsers only load its JavaScript modules from a web address, not by double-clicking the file:
+It's a static site, but browsers only load its JavaScript modules from a web address, not by double-clicking the file:
 
 ```bash
 python3 -m http.server 8000
 ```
 
-Then open http://localhost:8000 and choose an image, drop one in, paste one, or press **Try a sample**.
+Then open http://localhost:8000. The landing page links to every tool (`basics.html`, `light-lab.html`, `practice.html`, `structure.html`; `light-check.html` is the Phase 1 tester page). The AI teacher and feedback need the Squint server; for those, run it with Cloudflare's local server instead (below).
 
 ## Test it
 
 ```bash
+npm install
 node --test
 ```
 
@@ -33,7 +34,7 @@ node --test
 | Saturation | Strong colour vs nearly grey | Brightest channel minus darkest channel |
 | Export | Hex codes and a PNG swatch sheet; download any view | Canvas → PNG |
 
-Files: `squint.js` = all the maths (no page code, so it can be tested), `app.js` = buttons and drawing, `index.html` = layout, `style.css` = shared look.
+Files: `squint.js` = all the maths (no page code, so it can be tested), `app.js` = buttons and drawing, `basics.html` = layout, `style.css` = shared look.
 
 ## Phase 1: light check (`light-check.html`)
 
@@ -84,5 +85,28 @@ Face points come from Google's **MediaPipe Face Landmarker** (478 points + a hea
 | Layers check | "Do the layers line up?" Yes/No per face; Phase 4 passes at 8 |
 
 Works best on photos and statues; drawn and anime faces are often not found.
+
+## Phase 5: Beta
+
+- **Landing page** (`index.html`, `landing.js`): what Squint does, drawn live by Squint's own code on a sample ball; the four tools; privacy; beta feedback form; the demo video.
+- **AI teacher** (`teacher.js` in Light Lab and Practice → `worker/index.js`): sends the picture(s), downscaled to 1024 px, plus Squint's measurements (light direction and light-part shares, or step, match % and circled drifts) to **Claude Opus 5.5**, which answers in about 150 plain words: what the light is doing, the one thing to fix, one exercise. Refusal fallback is on (`fallbacks: "default"`), so if a safety check declines, another Claude model answers instead. Nothing is sent until the learner presses Ask.
+- **Cost guards**: the key is a Worker secret; only the Squint site itself may call the API; each visitor gets 10 answers a day and the whole site 200 (soft limits in KV, change them in `wrangler.toml`). Set a hard monthly spend limit on the Anthropic account too.
+- **Feedback** (`/api/feedback`) is stored in Cloudflare KV.
+- **Demo video** `media/squint-demo.webm` is recorded by `scripts/record-demo.cjs` (Playwright) from the built-in samples. It doesn't show the AI teacher or Structure yet.
+
+### Put the beta online (Cloudflare, free plan)
+
+You need a Cloudflare account and an Anthropic API key. Run these from the repo folder:
+
+1. `npm install`
+2. `npx wrangler login`
+3. `npx wrangler kv namespace create SQUINT`, then paste the printed id into `wrangler.toml` (replace `PASTE_KV_NAMESPACE_ID_HERE`).
+4. `npx wrangler secret put ANTHROPIC_API_KEY` and paste the key when asked. It is stored by Cloudflare, never in the code.
+5. `npx wrangler deploy`. It prints the site's address (`https://squint-ai.<your-subdomain>.workers.dev`).
+6. In the Anthropic Console, set a monthly spend limit for the key.
+
+Read feedback: `npx wrangler kv key list --binding SQUINT --prefix fb: --remote`, then `npx wrangler kv key get --binding SQUINT --remote "<key>"`.
+
+Try everything locally first, with the teacher answering for real: put `ANTHROPIC_API_KEY=...` in a `.dev.vars` file (git-ignored), then `npx wrangler dev` and open http://localhost:8787.
 
 The plan lives in the Obsidian vault (`Projects/Paused projects/Squint AI`).

@@ -2,6 +2,7 @@
 import { toChannels, luma, blurChannels, valueLevels, snap } from './squint.js';
 import { homography, applyH, straighten, compareValues, trickyPair } from './compare.js';
 import { sampleBall } from './depth.js';
+import { teacherPanel, jpeg } from './teacher.js';
 
 const MAX = 480;                       // working size: enough for value families, fast on a phone
 const STEPS = { 1: 2, 2: 3, 3: 5 };    // values compared at each step
@@ -257,3 +258,21 @@ $('sample').addEventListener('click', async () => {
 });
 
 gallery();
+
+// AI teacher: the reference and the straightened study, plus the comparison Squint made.
+teacherPanel($('teacher'), () => {
+  if (!ref || !res) return null;
+  const k = STEPS[step];
+  return {
+    what: 'the reference, your study',
+    images: [jpeg(new ImageData(ref.data, ref.w, ref.h)), jpeg(new ImageData(straight, ref.w, ref.h))],
+    context: {
+      page: 'Practice', step, valuesCompared: k,
+      valuesMatchPercent: Math.round(res.match * 100),
+      biggestDrifts: res.spots.map(s => {
+        const fam = res.ref[s.y * ref.w + s.x];
+        return { study: s.lighter ? 'too light' : 'too dark', where: `${fam === 0 ? 'shadow' : fam === k - 1 ? 'light' : 'half-tone'} area at ${Math.round(100 * s.x / ref.w)}% across, ${Math.round(100 * s.y / ref.h)}% down`, sizePercent: Math.max(1, Math.round(s.size * 100)) };
+      }),
+    },
+  };
+});

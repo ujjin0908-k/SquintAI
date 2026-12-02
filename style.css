@@ -34,3 +34,8 @@ input[type=range]{width:100%;accent-color:var(--warm)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 a{color:var(--cool)}
+input[type=text],textarea,select{font:16px Archivo,system-ui,sans-serif;width:100%;padding:10px 12px;border:1px solid var(--mute);border-radius:10px;background:var(--bg);color:var(--ink)}
+textarea{min-height:110px;resize:vertical}
+.answer{margin-top:10px;font-size:15px}
+.answer p{margin:0 0 8px}
+.answer.error{color:var(--warm)}
