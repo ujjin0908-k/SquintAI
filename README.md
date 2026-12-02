@@ -46,4 +46,18 @@ Can Squint find where the light comes from in one photo? Go = right on 16 of 20 
 
 Files: `light.js` = the maths (tested on synthetic balls in `light.test.js`), `light-check.js` + `light-check.html` = the page.
 
+## Phase 2: Light Lab (`light-lab.html`)
+
+Starts from the light check's guess; drag on the ball (or press a direction) to correct it. Works the same whether Phase 1 ends GO or NO-GO.
+
+| Part | What it does | How |
+|---|---|---|
+| Sphere twin | A ball on a table lit by the same light, numbered 1–5 | Drawn per pixel, labelled with the same rules as the photo |
+| Light labels | Highlight, light, core shadow, reflected light, cast shadow on the photo | 2-value split + which way each surface faces the light (`lightParts`) |
+| Relight | Move the light; the photo's shading follows | Each pixel × (fill + new facing) ÷ (fill + old facing) (`relight`). Cast shadows and shiny spots don't move. |
+| Colour explainer | Click a spot: which part it is, darker/lighter and warmer/cooler than the lit side, and a painting tip | Compares the spot with the lit side's average colour |
+| Labels check | "Do the labels look right?" Yes/No per photo; passes at 16 of 20 | Kept in your browser |
+
+Edges between objects (big depth jumps) are left unlabelled rather than guessed. `depth.js` = photo → depth → surface directions → light guess, shared by both light pages.
+
 The plan lives in the Obsidian vault (`Projects/Paused projects/Squint AI`).

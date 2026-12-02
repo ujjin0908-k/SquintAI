@@ -1,13 +1,11 @@
 // Squint Phase 1: the light test page. Depth model → surface directions → light direction, plus a scorecard.
-import { toChannels, luma, boxBlur } from './squint.js';
-import { normals, fitLight, DIRECTIONS, angleGap, CORRECT_WITHIN, verdict } from './light.js';
+import { readScene, sampleBall } from './depth.js';
+import { DIRECTIONS, angleGap, CORRECT_WITHIN, verdict } from './light.js';
 
-const TF = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
-const MODEL = 'onnx-community/depth-anything-v2-small';   // small model; downloaded once, then cached by the browser
 const KEY = 'squint-light-test';
 const $ = id => document.getElementById(id);
 const cv = $('view'), ctx = cv.getContext('2d');
-let pipe = null, current = null, show = 'photo';
+let current = null, show = 'photo';
 
 const say = t => { $('status').textContent = t; };
 const nameOf = a => DIRECTIONS.filter(Boolean).reduce((best, d) => (angleGap(d[1], a) < angleGap(best[1], a) ? d : best))[0];
@@ -17,38 +15,11 @@ const EXPLAIN = {
   shade: 'How the picture would look if Squint\'s guess were right. Compare it with the photo.',
 };
 
-async function getPipe() {
-  if (pipe) return pipe;
-  say('Loading the depth model (first time only, about 25–100 MB)…');
-  const { pipeline } = await import(TF);
-  const progress_callback = p => { if (p.status === 'progress' && p.total) say(`Downloading the depth model: ${Math.round(p.loaded / 1e6)} of ${Math.round(p.total / 1e6)} MB`); };
-  // Some browsers offer WebGPU but have no usable graphics chip, so ask for one before choosing it.
-  const gpu = await navigator.gpu?.requestAdapter().catch(() => null);
-  pipe = await pipeline('depth-estimation', MODEL, { device: gpu ? 'webgpu' : 'wasm', progress_callback });
-  return pipe;
-}
-
 async function analyse(blob, name) {
   try {
-    const depthPipe = await getPipe();
-    say('Reading the 3D shape…');
-    const url = URL.createObjectURL(blob);
-    const out = await depthPipe(url);
-    URL.revokeObjectURL(url);
-    const t = out.predicted_depth, [h, w] = t.dims.slice(-2);
-    // The model's depth has a fine ripple that swamps the real shape; blur it like squinting.
-    const depth = boxBlur(Float32Array.from(t.data), w, h, Math.max(2, Math.round(w / 80)));
-    cv.width = w; cv.height = h;
-    ctx.drawImage(await createImageBitmap(blob), 0, 0, w, h);
-    const photo = ctx.getImageData(0, 0, w, h);
-    const gray = boxBlur(luma(toChannels(photo.data)), w, h, Math.max(1, Math.round(w / 200)));   // a little squint calms skin and paper texture
-    let lo = Infinity, hi = -Infinity;
-    for (const d of depth) { if (d < lo) lo = d; if (d > hi) hi = d; }
-    // shortcut: the model only knows relative depth, so we assume the scene's relief is about half the picture's width.
-    // The left/right/up/down answer barely depends on this guess (see light.test.js); the light's height does.
-    const nrm = normals(depth, w, h, 0.5 * w / Math.max(1e-6, hi - lo));
-    const fit = fitLight(gray, nrm, w, h);
+    const { w, h, photo, nrm, fit } = await readScene(blob, say);
     if (!fit) { say('Could not find the light in this picture. Try one with a clear light and shadow side.'); return; }
+    cv.width = w; cv.height = h;
     current = { name, w, h, photo, nrm, fit };
     $('out').hidden = false; cv.hidden = false; $('empty').hidden = true;
     $('result').innerHTML = '';
@@ -132,17 +103,6 @@ stage.addEventListener('dragleave', () => stage.classList.remove('over'));
 stage.addEventListener('drop', e => { e.preventDefault(); stage.classList.remove('over'); file(e.dataTransfer.files[0]); });
 window.addEventListener('paste', e => { const f = [...e.clipboardData.files].find(f => f.type.startsWith('image/')); if (f) file(f); });
 
-// Sample: a ball lit from the upper left (the same one as on the basics page), so the right answer is "upper left".
-$('sample').addEventListener('click', () => {
-  const W = 640, H = 480, R = 140, cx = 300, cy = 220, data = new Uint8ClampedArray(W * H * 4), L = [-0.55, -0.6, 0.58];
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const dx = (x - cx) / R, dy = (y - cy) / R, r2 = dx * dx + dy * dy, i = (y * W + x) * 4;
-    const v = r2 < 1 ? 35 + 210 * Math.max(0, dx * L[0] + dy * L[1] + Math.sqrt(1 - r2) * L[2]) : y > 340 ? 150 : 90;
-    data.set([v * 1.05, v * 0.85, v * 0.7, 255], i);
-  }
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
-  c.getContext('2d').putImageData(new ImageData(data, W, H), 0, 0);
-  c.toBlob(b => analyse(b, 'sample ball (upper left)'));
-});
+$('sample').addEventListener('click', async () => analyse(await sampleBall(), 'sample ball (upper left)'));
 
 table();
