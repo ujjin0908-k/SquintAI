@@ -1,4 +1,5 @@
 // Squint Phase 0: wires the page to the maths in squint.js.
+import { remember, recall } from './ref.js';
 import { toChannels, blurChannels, luma, lumaOf, valueLevels, snap, palette, nearestColour, warmth, superpixels, regions, hex } from './squint.js';
 
 const MAX = 720;   // work on a smaller copy: fast enough on a phone, plenty for a value study
@@ -110,7 +111,7 @@ function useBitmap(bmp) {
 
 async function load(file) {
   if (!file || !file.type.startsWith('image/')) return say('That file is not an image.');
-  try { useBitmap(await createImageBitmap(file)); }
+  try { useBitmap(await createImageBitmap(file)); remember(file); }
   catch { say('Could not open that image. Try a JPG or PNG.'); }
 }
 
@@ -177,3 +178,6 @@ stage.addEventListener('drop', e => { e.preventDefault(); stage.classList.remove
 window.addEventListener('paste', e => { const f = [...e.clipboardData.files].find(f => f.type.startsWith('image/')); if (f) load(f); });
 
 update();
+
+// Open the reference you last chose on any Squint page.
+recall().then(async r => { if (r && !img) { await load(r.blob); say(`Opened your last reference (${r.name}). Choose image to use another.`); } });

@@ -3,6 +3,7 @@ import { toChannels, luma, blurChannels, valueLevels, snap } from './squint.js';
 import { homography, applyH, straighten, compareValues, trickyPair } from './compare.js';
 import { sampleBall } from './depth.js';
 import { teacherPanel, jpeg } from './teacher.js';
+import { remember, recall } from './ref.js';
 
 const MAX = 480;                       // working size: enough for value families, fast on a phone
 const STEPS = { 1: 2, 2: 3, 3: 5 };    // values compared at each step
@@ -39,7 +40,7 @@ async function loadRef(blob, name) {
     step = Math.min(3, unlocked()); study = null; res = null; mode = 'target';
     $('work').hidden = false; $('drill-sec').hidden = false; $('result').hidden = true; $('corner-box').hidden = true;
     cv.hidden = false; $('empty').hidden = true; say('');
-    newDrill(); render();
+    newDrill(); render(); remember(blob);
   } catch { say('Could not open that image.'); }
 }
 
@@ -258,6 +259,9 @@ $('sample').addEventListener('click', async () => {
 });
 
 gallery();
+
+// Open the reference you last chose on any Squint page.
+recall().then(async r => { if (r && !ref) { await loadRef(r.blob, r.name); if (ref) say(`Opened your last reference (${r.name}). Choose image to use another.`); } });
 
 // AI teacher: the reference and the straightened study, plus the comparison Squint made.
 teacherPanel($('teacher'), () => {
