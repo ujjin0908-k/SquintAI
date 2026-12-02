@@ -42,7 +42,8 @@ panel('The five parts of the light', i => {
 });
 
 // Show the demo video only if it's there.
-$('video').addEventListener('loadedmetadata', () => { $('demo').hidden = false; });
+const video = $('video'), reveal = () => { $('demo').hidden = false; };
+if (video.readyState >= 1) reveal(); else video.addEventListener('loadedmetadata', reveal);   // it may load before this script runs
 
 // Feedback goes to the Squint server; on a local copy there is none.
 $('fb').addEventListener('submit', async e => {
