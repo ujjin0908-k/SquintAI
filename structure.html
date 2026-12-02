@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Squint AI Structure</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <style>
 .angles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
-.angles div{background:var(--panel);border-radius:10px;padding:8px 10px}
+.angles div{background:var(--mat);box-shadow:0 0 0 1px var(--line);border-radius:4px;padding:8px 10px}
 .angles b{display:block;font-size:22px;line-height:1.1}
 .angles span{font-size:13px;color:var(--mute)}
 .pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:300px}
@@ -17,7 +17,7 @@
 .pad span{display:grid;place-items:center;font-size:12px;color:var(--mute)}
 .scale{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
 .scale button{justify-content:center;padding:0;min-height:40px;font-weight:800}
-.prompt{background:var(--panel);border-radius:12px;padding:10px 12px;font-weight:600;margin:0}
+.prompt{background:var(--mat);box-shadow:0 0 0 1px var(--line);border-radius:4px;padding:10px 12px;font-weight:600;margin:0}
 </style>
 </head>
 <body>

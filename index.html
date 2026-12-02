@@ -6,35 +6,52 @@
 <title>Squint AI</title>
 <meta name="description" content="Upload any reference. Squint breaks down its light, shadow and structure step by step, then checks your own study against it.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <style>
-.hero h1{font-size:clamp(40px,6vw,64px);line-height:1.02;letter-spacing:-.03em;margin:0}
-.lede{font-size:19px;color:var(--mute);max-width:60ch;margin:10px 0 16px}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px 40px;align-items:end}
+.hero h1{font:600 clamp(46px,7vw,92px)/.98 var(--serif);letter-spacing:-.02em;margin:0}
+.hero h1 em{font-weight:500}
+.lede{font-size:19px;color:var(--mute);max-width:52ch;margin:0 0 18px}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
 .cta{display:flex;flex-wrap:wrap;gap:8px}
-.cta a{font:600 15px Archivo,sans-serif;min-height:44px;display:inline-flex;align-items:center;padding:0 18px;border-radius:999px;text-decoration:none;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
-.cta a.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:24px}
+.cta a{font:600 15px Archivo,sans-serif;min-height:46px;display:inline-flex;align-items:center;padding:0 20px;border-radius:999px;text-decoration:none;border:1px solid var(--ink);color:var(--ink)}
+.cta a.main{background:var(--ink);color:var(--bg)}
+.wall{margin-top:28px;padding:clamp(28px,4vw,48px) clamp(20px,3vw,40px) 24px;background:radial-gradient(ellipse 80% 70% at 50% 0%,light-dark(#fffaf0,#3a3027),transparent 75%),var(--panel);border-radius:4px}
+.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(26px,3.4vw,44px)}
 .strip figure{margin:0}
-.strip canvas{width:100%;height:auto;display:block;border-radius:12px}
-.strip figcaption{font-size:14px;color:var(--mute);margin-top:4px}
-@media(max-width:640px){.strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
-section{margin-top:44px}
-h2{font-size:clamp(24px,3vw,32px);letter-spacing:-.02em;margin:0 0 10px}
-.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
-.tool{border:1px solid var(--line);border-radius:14px;padding:16px;text-decoration:none;color:var(--ink);display:block}
-.tool:hover{border-color:var(--ink)}
-.tool b{font-size:19px;display:block;margin-bottom:4px}
-.tool span{color:var(--mute);font-size:15px}
-.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;counter-reset:s}
-.steps div{background:var(--panel);border-radius:14px;padding:16px}
-.steps b{display:block;font-size:17px;margin-bottom:4px}
-@media(max-width:720px){.steps{grid-template-columns:minmax(0,1fr)}}
-video{width:100%;border-radius:14px;background:#000;display:block}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.strip canvas{width:100%;height:auto;display:block;box-shadow:0 0 0 6px var(--mat),0 0 0 7px #6d5222,0 0 0 13px var(--gold),0 0 0 15px #e9cf8a,0 0 0 17px #7c5c22,0 20px 30px 6px rgba(30,18,6,.4)}
+.strip figcaption{margin:30px auto 0;background:var(--mat);box-shadow:0 1px 0 var(--line),0 6px 12px -8px rgba(30,18,6,.5);padding:6px 10px;font-size:12px;color:var(--mute);max-width:200px}
+.strip figcaption b{display:block;font:600 15px/1.2 var(--serif);color:var(--ink)}
+@media(max-width:640px){.strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:44px 56px}}
+section{margin-top:56px}
+h2{font:600 clamp(28px,3.4vw,40px)/1.1 var(--serif);letter-spacing:-.01em;margin:0 0 10px}
+.tickets{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:18px}
+.ticket{--paper:#c9a866;position:relative;display:flex;flex-direction:column;border-radius:14px;padding:16px 18px 0;text-decoration:none;color:#2a2118;background:var(--paper);overflow:hidden;transition:transform .2s}
+.ticket:hover{transform:translateY(-4px) rotate(-.6deg)}
+.ticket.t2{--paper:#ece5d6}
+.ticket.t3{--paper:#c27058}
+.ticket.t4{--paper:#a3a27e}
+.t-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.pill{border:1px solid currentColor;border-radius:999px;padding:1px 9px}
+.ticket b{font:600 34px/1.05 var(--serif);margin:18px 0 8px}
+.t-desc{font-size:15px;line-height:1.45;flex:1}
+.t-stub{position:relative;margin:18px -18px 0;padding:12px 18px 14px;border-top:2px dotted rgba(42,33,24,.55);display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.t-stub::before,.t-stub::after{content:"";position:absolute;top:-11px;width:20px;height:20px;border-radius:50%;background:var(--bg)}
+.t-stub::before{left:-10px}
+.t-stub::after{right:-10px}
+.barcode{width:92px;height:26px;background:repeating-linear-gradient(90deg,#2a2118 0 2px,transparent 2px 4px,#2a2118 4px 5px,transparent 5px 8px,#2a2118 8px 11px,transparent 11px 12px)}
+.placards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.placards div{background:var(--mat);box-shadow:0 0 0 1px var(--line);border-radius:4px;padding:18px}
+.placards i{display:block;font:500 italic 44px/1 var(--serif);color:var(--warm)}
+.placards b{display:block;font:600 21px/1.2 var(--serif);margin:8px 0 4px}
+@media(max-width:720px){.placards{grid-template-columns:minmax(0,1fr)}}
+.screen{padding:clamp(22px,3vw,36px);background:var(--panel);border-radius:4px}
+video{width:100%;display:block;background:#000;box-shadow:0 0 0 8px var(--mat),0 0 0 9px #6d5222,0 0 0 17px var(--gold),0 0 0 19px #e9cf8a,0 0 0 21px #7c5c22,0 24px 36px 8px rgba(30,18,6,.4)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
 @media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
-form{display:grid;gap:10px}
-footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+form{display:grid;gap:10px;background:var(--mat);box-shadow:0 0 0 1px var(--line);border-radius:4px;padding:18px}
+footer{margin-top:56px;padding-top:16px;border-top:3px double var(--line);color:var(--mute);font-size:14px;font-family:var(--serif);font-style:italic}
 </style>
 </head>
 <body>
@@ -42,35 +59,37 @@ footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);color:v
   <header><h1>Squint AI</h1><p>Beta</p><a href="basics.html">Basics</a><a href="light-lab.html">Light Lab</a><a href="practice.html">Practice</a><a href="structure.html">Structure</a><a href="#feedback">Feedback</a></header>
 
   <div class="hero">
-    <h1>Learn to see light.</h1>
-    <p class="lede">Upload any reference. Squint breaks down its light, shadow and structure step by step, lets you move the light, then checks your own study against it.</p>
-    <div class="cta"><a class="main" href="basics.html">Start with a reference</a><a href="light-lab.html">Open Light Lab</a><a href="practice.html">Check my study</a></div>
-    <div class="strip" id="strip" aria-label="Squint on a sample ball: the picture, then 2 values, 3 values and the five parts of the light"></div>
+    <h1>Learn to see <em>light.</em></h1>
+    <div>
+      <p class="lede">Upload any reference. Squint breaks down its light, shadow and structure step by step, lets you move the light, then checks your own study against it.</p>
+      <div class="cta"><a class="main" href="basics.html">Start with a reference</a><a href="light-lab.html">Open Light Lab</a><a href="practice.html">Check my study</a></div>
+    </div>
   </div>
+  <div class="wall"><div class="strip" id="strip" aria-label="Squint on a sample ball: the picture, then 2 values, 3 values and the five parts of the light"></div></div>
 
   <section>
     <h2>Four tools, one habit each</h2>
     <p>Artists don't see better than beginners. They have better habits for looking and checking. Each tool trains one.</p>
-    <div class="tools">
-      <a class="tool" href="basics.html"><b>Basics</b><span>Squint at any reference: 2, 3 or 5 values, blocky planes, its palette sorted warm and cool, saturation.</span></a>
-      <a class="tool" href="light-lab.html"><b>Light Lab</b><span>Where the light comes from, the five parts of the light on your reference, a ball lit the same way. Move the light; tap a colour to learn why it looks that way.</span></a>
-      <a class="tool" href="practice.html"><b>Practice</b><span>Photograph your study. Squint straightens it, compares values and circles where you drifted. Eye drills and a weekly gallery.</span></a>
-      <a class="tool" href="structure.html"><b>Structure</b><span>Loomis lines, Asaro planes and rhythm lines on a real face, the head's angle, and a plane value quiz.</span></a>
+    <div class="tickets">
+      <a class="ticket t1" href="basics.html"><span class="t-top"><span class="pill">Room 01</span><span>Values</span></span><b>Basics</b><span class="t-desc">Squint at any reference: 2, 3 or 5 values, blocky planes, its palette sorted warm and cool, saturation.</span><span class="t-stub"><span>● Admit one</span><i class="barcode" aria-hidden="true"></i></span></a>
+      <a class="ticket t2" href="light-lab.html"><span class="t-top"><span class="pill">Room 02</span><span>Light</span></span><b>Light Lab</b><span class="t-desc">Where the light comes from, the five parts of the light on your reference, a ball lit the same way. Move the light; tap a colour to learn why it looks that way.</span><span class="t-stub"><span>● Admit one</span><i class="barcode" aria-hidden="true"></i></span></a>
+      <a class="ticket t3" href="practice.html"><span class="t-top"><span class="pill">Room 03</span><span>Checking</span></span><b>Practice</b><span class="t-desc">Photograph your study. Squint straightens it, compares values and circles where you drifted. Eye drills and a weekly gallery.</span><span class="t-stub"><span>● Admit one</span><i class="barcode" aria-hidden="true"></i></span></a>
+      <a class="ticket t4" href="structure.html"><span class="t-top"><span class="pill">Room 04</span><span>Form</span></span><b>Structure</b><span class="t-desc">Loomis lines, Asaro planes and rhythm lines on a real face, the head's angle, and a plane value quiz.</span><span class="t-stub"><span>● Admit one</span><i class="barcode" aria-hidden="true"></i></span></a>
     </div>
   </section>
 
   <section>
     <h2>How a study goes</h2>
-    <div class="steps">
-      <div><b>1 · Squint</b>Turn the reference into 2 values, then 3. See the big light and shadow shapes before any detail.</div>
-      <div><b>2 · See the light</b>Find the light's direction and name every part: highlight, light, core shadow, reflected light, cast shadow.</div>
-      <div><b>3 · Check yourself</b>Paint, photograph, compare. Fix the biggest drift, then unlock the next step. Ask the AI teacher when you're stuck.</div>
+    <div class="placards">
+      <div><i>i.</i><b>Squint</b>Turn the reference into 2 values, then 3. See the big light and shadow shapes before any detail.</div>
+      <div><i>ii.</i><b>See the light</b>Find the light's direction and name every part: highlight, light, core shadow, reflected light, cast shadow.</div>
+      <div><i>iii.</i><b>Check yourself</b>Paint, photograph, compare. Fix the biggest drift, then unlock the next step. Ask the AI teacher when you're stuck.</div>
     </div>
   </section>
 
   <section id="demo" hidden>
     <h2>One minute of Squint</h2>
-    <video id="video" controls muted playsinline preload="metadata" src="media/squint-demo.webm"></video>
+    <div class="screen"><video id="video" controls muted playsinline preload="metadata" src="media/squint-demo.webm"></video></div>
   </section>
 
   <section class="two">

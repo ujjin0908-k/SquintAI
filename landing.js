@@ -23,23 +23,23 @@ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   rgb.set(c, i * 3); nrm.set(n, i * 3); gray[i] = lumaOf(...c);
 }
 
-function panel(caption, pixel) {
+function panel(caption, pixel, note) {
   const fig = document.createElement('figure'), cv = document.createElement('canvas'), cap = document.createElement('figcaption');
   cv.width = W; cv.height = H;
   const img = new ImageData(W, H);
   for (let i = 0; i < W * H; i++) img.data.set([...pixel(i), 255], i * 4);
   cv.getContext('2d').putImageData(img, 0, 0);
-  cap.textContent = caption; fig.append(cv, cap);
+  const t = document.createElement('b'); t.textContent = caption; cap.append(t, note); fig.append(cv, cap);   // a museum label
   $('strip').append(fig);
 }
 const lv2 = valueLevels(gray, 2), lv3 = valueLevels(gray, 3), parts = lightParts(gray, nrm, L);
-panel('The reference', i => [rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]]);
-panel('Squint: 2 values', i => { const v = snap(gray[i], lv2); return [v, v, v]; });
-panel('3 values', i => { const v = snap(gray[i], lv3); return [v, v, v]; });
+panel('The reference', i => [rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]], 'Sample ball, lamp at upper left');
+panel('Squint: 2 values', i => { const v = snap(gray[i], lv2); return [v, v, v]; }, 'Light family and shadow family');
+panel('3 values', i => { const v = snap(gray[i], lv3); return [v, v, v]; }, 'Adds the half-tone');
 panel('The five parts of the light', i => {
   const k = parts[i], g = gray[i];
   return k ? COLOURS[k - 1].map(c => g * 0.4 + c * 0.6) : [g, g, g];
-});
+}, 'Highlight, light, core shadow, reflected light, cast shadow');
 
 // Show the demo video only if it's there.
 const video = $('video'), reveal = () => { $('demo').hidden = false; };
