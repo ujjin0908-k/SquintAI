@@ -12,7 +12,7 @@ const fakeClient = (reply = { stop_reason: 'end_turn', content: [{ type: 'thinki
 };
 
 test('teach: sends pictures, measurements and question; returns the text', async () => {
-  const env = { SQUINT: kv() }, c = fakeClient();
+  const env = { SQUINT: kv(), ANTHROPIC_API_KEY: 'k' }, c = fakeClient();
   const res = await teach(req({ images: [PIC, PIC], context: { match: 0.7 }, question: 'Why is my shadow wrong?' }), env, c);
   assert.equal(res.status, 200);
   assert.equal((await res.json()).text, 'Light comes from the left.');
@@ -35,7 +35,7 @@ test('teach: rejects bad pictures and oversized context', async () => {
 });
 
 test('teach: per-visitor daily limit', async () => {
-  const env = { SQUINT: kv(), PER_VISITOR_LIMIT: '2' }, c = fakeClient();
+  const env = { SQUINT: kv(), PER_VISITOR_LIMIT: '2', ANTHROPIC_API_KEY: 'k' }, c = fakeClient();
   assert.equal((await teach(req({ images: [PIC] }), env, c)).status, 200);
   assert.equal((await teach(req({ images: [PIC] }), env, c)).status, 200);
   assert.equal((await teach(req({ images: [PIC] }), env, c)).status, 429);
@@ -44,7 +44,7 @@ test('teach: per-visitor daily limit', async () => {
 });
 
 test('teach: refusal and API errors become friendly messages', async () => {
-  const env = { SQUINT: kv() };
+  const env = { SQUINT: kv(), ANTHROPIC_API_KEY: 'k' };
   assert.equal((await teach(req({ images: [PIC] }), env, fakeClient({ stop_reason: 'refusal', content: [] }))).status, 422);
   const err = new Anthropic.APIError(500, { type: 'error' }, 'boom', new Headers());
   assert.equal((await teach(req({ images: [PIC] }), env, fakeClient(err))).status, 502);
@@ -65,4 +65,12 @@ test('router: other sites can\'t call the API; pages go to static assets', async
   const r = await worker.fetch(new Request('https://squint.example/api/feedback', { method: 'POST', headers: { origin: 'https://evil.example' }, body: '{}' }), env);
   assert.equal(r.status, 403);
   assert.equal(await (await worker.fetch(new Request('https://squint.example/practice.html'), env)).text(), 'page');
+});
+
+test('teach: no API key gives a clear message, not a crash, and uses no daily allowance', async () => {
+  const env = { SQUINT: kv() }, c = fakeClient(), r = await teach(req({ images: [PIC] }), env, c);
+  assert.equal(r.status, 503);
+  assert.match((await r.json()).error, /isn't switched on/);
+  assert.equal(c.calls.length, 0);
+  assert.equal(env.SQUINT.m.size, 0);
 });
