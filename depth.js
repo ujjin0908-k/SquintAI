@@ -9,11 +9,16 @@ let pipe = null;
 async function getPipe(say) {
   if (pipe) return pipe;
   say('Loading the depth model (first time only, about 25–100 MB)…');
-  const { pipeline } = await import(TF);
-  const progress_callback = p => { if (p.status === 'progress' && p.total) say(`Downloading the depth model: ${Math.round(p.loaded / 1e6)} of ${Math.round(p.total / 1e6)} MB`); };
-  // Some browsers offer WebGPU but have no usable graphics chip, so ask for one before choosing it.
-  const gpu = await navigator.gpu?.requestAdapter().catch(() => null);
-  pipe = await pipeline('depth-estimation', MODEL, { device: gpu ? 'webgpu' : 'wasm', progress_callback });
+  try {
+    const { pipeline } = await import(TF);
+    const progress_callback = p => { if (p.status === 'progress' && p.total) say(`Downloading the depth model: ${Math.round(p.loaded / 1e6)} of ${Math.round(p.total / 1e6)} MB`); };
+    // Some browsers offer WebGPU but have no usable graphics chip, so ask for one before choosing it.
+    const gpu = await navigator.gpu?.requestAdapter().catch(() => null);
+    pipe = await pipeline('depth-estimation', MODEL, { device: gpu ? 'webgpu' : 'wasm', progress_callback });
+  } catch (e) {
+    console.error(e);   // a blocked download shows up as "Failed to fetch"; say what that means for the user
+    throw new Error("couldn't download the depth model (about 25 MB, from Hugging Face). A VPN or an ad blocker can block it: try turning it off for this site, then load the picture again.");
+  }
   return pipe;
 }
 

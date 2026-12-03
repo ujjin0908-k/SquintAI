@@ -84,7 +84,11 @@ Face points come from Google's **MediaPipe Face Landmarker** (478 points + a hea
 | Plane value quiz | Outlines one plane; you guess 1 (darkest) – 10 (lightest); the answer is that plane's average value in the photo, on this face's own scale. Within 1 counts |
 | Layers check | "Do the layers line up?" Yes/No per face; Phase 4 passes at 8 |
 
+| 4 · Body | MediaPipe **Pose Landmarker** (lite, 33 points, `models/pose_landmarker_lite.task`, Apache-2.0) → a mannequin: tapered cylinders for limbs, boxes for ribcage and pelvis, each split into a light and a shadow side for the chosen light; red gesture line from head down the standing leg (`body.js`). Works on full figures with no face found too |
+
 Works best on photos and statues; drawn and anime faces are often not found.
+
+**One reference for every page** (`ref.js`): the last picture you open yourself on Basics, Light Lab, Practice or Structure is kept (resized, in your browser) and opens automatically on the others. The Light check page keeps its own photos.
 
 ## Phase 5: Beta
 

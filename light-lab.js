@@ -3,6 +3,7 @@ import { blurChannels, lumaOf, hex } from './squint.js';
 import { DIRECTIONS, PARTS, lightParts, relight, lightFromPoint, lightFromAngle } from './light.js';
 import { readScene, sampleBall } from './depth.js';
 import { teacherPanel, jpeg } from './teacher.js';
+import { remember, recall } from './ref.js';
 
 const $ = id => document.getElementById(id);
 const cv = $('view'), ctx = cv.getContext('2d');
@@ -37,7 +38,7 @@ async function open(blob, label) {
     cv.width = s.w; cv.height = s.h;
     cv.hidden = false; $('empty').hidden = true; $('out').hidden = false;
     $('explain').textContent = 'Click any spot on the picture to have its colour explained.';
-    updateParts(); draw();
+    updateParts(); draw(); remember(blob);
   } catch (e) { console.error(e); say('Something went wrong reading this image: ' + e.message); }
 }
 
@@ -188,6 +189,9 @@ stage.addEventListener('drop', e => { e.preventDefault(); stage.classList.remove
 window.addEventListener('paste', e => { const f = [...e.clipboardData.files].find(f => f.type.startsWith('image/')); if (f) file(f); });
 $('sample').addEventListener('click', async () => open(await sampleBall(), 'sample ball'));
 tally();
+
+// Open the reference you last chose on any Squint page.
+recall().then(async r => { if (r && !scene) { await open(r.blob, r.name); if (scene && !$('status').textContent) say(`Opened your last reference (${r.name}). Choose image to use another.`); } });
 
 // AI teacher: the photo plus what Squint measured (light direction, share of each light part).
 teacherPanel($('teacher'), () => {

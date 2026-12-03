@@ -1,10 +1,14 @@
-// Squint Phase 4: structure layers page. MediaPipe face points → Loomis, Asaro planes, rhythm lines, head angle, quiz.
+// Squint Phase 4: structure layers page. MediaPipe face and pose points → Loomis, Asaro planes, rhythm lines,
+// a mannequin for the body, head angle, quiz.
 import { lumaOf } from './squint.js';
 import { DIRECTIONS, lightFromAngle } from './light.js';
 import { headFrame, frameFromMatrix, trianglesFromEdges, planes, loomis, smooth, toScale } from './face.js';
+import { BP, LIMBS, limb, block, torso, gesture } from './body.js';
+import { remember, recall } from './ref.js';
 
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3';
 const MODEL = 'models/face_landmarker.task';   // Google's face landmarker (Apache-2.0), kept beside the page
+const POSE_MODEL = 'models/pose_landmarker_lite.task';   // Google's pose landmarker, lite (Apache-2.0)
 const MAX = 900;
 const $ = id => document.getElementById(id);
 const cv = $('view'), ctx = cv.getContext('2d');
@@ -21,17 +25,21 @@ const HINTS = {
   loomis: 'Loomis: the head as a ball with flat sides. Brow, nose and chin lines split the face into equal thirds; the centre line shows the turn.',
   asaro: 'Asaro planes: the face simplified into flat planes, each one value. This is how you decide what to shade.',
   reilly: 'Rhythm lines (Reilly-style): long curves that flow across the features. Approximate.',
+  body: 'Body: the figure as simple forms (cylinders for limbs, boxes for ribcage and pelvis), each split into a light and a shadow side. The red line is the gesture, down to the leg that carries the weight.',
 };
-let marker = null, tris = null, face = null, on = new Set(['loomis']), L = lightFromAngle(135), quiz = null, quizScore = [0, 0], name = '';
+let marker = null, poser = null, tris = null, face = null, on = new Set(['loomis']), L = lightFromAngle(135), quiz = null, quizScore = [0, 0], name = '';
 
 const say = t => { $('status').textContent = t; };
 
 async function getMarker() {
   if (marker) return marker;
-  say('Loading the face model (first time only, about 4 MB)…');
-  const { FaceLandmarker, FilesetResolver } = await import(MP);
+  say('Loading the face and body models (first time only, about 10 MB)…');
+  const { FaceLandmarker, PoseLandmarker, FilesetResolver } = await import(MP);
   const files = await FilesetResolver.forVisionTasks(MP + '/wasm');
-  marker = await FaceLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL }, runningMode: 'IMAGE', numFaces: 1, outputFacialTransformationMatrixes: true });
+  [marker, poser] = await Promise.all([
+    FaceLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL }, runningMode: 'IMAGE', numFaces: 1, outputFacialTransformationMatrixes: true }),
+    PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: POSE_MODEL }, runningMode: 'IMAGE', numPoses: 1 }),
+  ]);
   tris = trianglesFromEdges(FaceLandmarker.FACE_LANDMARKS_TESSELATION.map(e => [e.start, e.end]));
   tris.forEach((t, j) => { for (const [x, y] of [[t[0], t[1]], [t[1], t[2]], [t[0], t[2]]]) { const k = Math.min(x, y) + ',' + Math.max(x, y); edgeMap.set(k, [...(edgeMap.get(k) || []), j]); } });
   return marker;
@@ -43,17 +51,26 @@ async function open(blob, label) {
     const bmp = await createImageBitmap(blob), s = Math.min(1, MAX / Math.max(bmp.width, bmp.height));
     const w = Math.round(bmp.width * s), h = Math.round(bmp.height * s), c = document.createElement('canvas');
     c.width = w; c.height = h; c.getContext('2d').drawImage(bmp, 0, 0, w, h);
-    say('Finding the face…');
-    const r = m.detect(c);
-    if (!r.faceLandmarks.length) { say('No face found. Try a clearer, front-lit photo or a statue; drawn and anime faces often fail.'); return; }
-    const p = r.faceLandmarks[0].map(q => [q.x * w, q.y * h, -q.z * w]);
-    const rough = headFrame(p), pose = r.facialTransformationMatrixes?.[0]?.data;
-    face = { w, h, photo: c, pixels: c.getContext('2d').getImageData(0, 0, w, h).data, p, frame: pose ? frameFromMatrix(pose, rough.R) : rough };
+    say('Finding the face and body…');
+    const r = m.detect(c), pr = poser.detect(c);
+    // Body points the model is fairly sure of (others are hidden or off the picture).
+    const body = pr.landmarks?.[0]?.map(q => ((q.visibility ?? 1) > 0.5 ? [q.x * w, q.y * h] : null));
+    const hasBody = !!(body && body[BP.lSh] && body[BP.rSh]);
+    if (!r.faceLandmarks.length && !hasBody) { say('No face or body found. Try a clearer photo or a statue; drawn and anime figures often fail.'); return; }
+    let p = null, frame = null;
+    if (r.faceLandmarks.length) {
+      p = r.faceLandmarks[0].map(q => [q.x * w, q.y * h, -q.z * w]);
+      const rough = headFrame(p), pose = r.facialTransformationMatrixes?.[0]?.data;
+      frame = pose ? frameFromMatrix(pose, rough.R) : rough;
+    }
+    face = { w, h, photo: c, pixels: c.getContext('2d').getImageData(0, 0, w, h).data, p, frame, body: hasBody ? body : null };
+    on = new Set([...(p ? ['loomis'] : []), ...(hasBody ? ['body'] : [])]);
     name = label; quiz = null;
     cv.width = w; cv.height = h; cv.hidden = false; $('empty').hidden = true; $('out').hidden = false;
     $('scale').hidden = true; $('quiz-a').textContent = '';
     $('quiz-q').textContent = 'Press "New plane". Then judge how light the outlined plane is in the photo.';
-    remakePlanes(); angles(); say(''); draw();
+    if (p) remakePlanes();
+    angles(); say(''); draw(); remember(blob);
   } catch (e) { console.error(e); say('Something went wrong: ' + e.message); }
 }
 
@@ -77,6 +94,7 @@ function remakePlanes() {
 }
 
 function angles() {
+  if (!face.p) { $('angles').innerHTML = '<div><span>No face found in this picture, so no head angle.</span></div>'; return; }
   const { turn, nod, tilt } = face.frame, r = Math.round;
   const box = (v, word0, wordP, wordN, label) => `<div><b>${r(Math.abs(v))}°</b><span>${label}: ${Math.abs(v) < 3 ? word0 : v > 0 ? wordP : wordN}</span></div>`;
   $('angles').innerHTML = box(turn, 'facing you', 'toward the right', 'toward the left', 'Turn')
@@ -87,9 +105,40 @@ const path = (pts, close) => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? 
 
 function draw() {
   if (!face) return;
-  const { w, h, p, frame } = face, lw = Math.max(1.5, Math.hypot(...p[234].slice(0, 2).map((v, i) => v - p[454][i])) / 160);
+  const { w, h, p, frame, body } = face, sw = body ? Math.hypot(body[BP.lSh][0] - body[BP.rSh][0], body[BP.lSh][1] - body[BP.rSh][1]) : 0;
+  const lw = p ? Math.max(1.5, Math.hypot(...p[234].slice(0, 2).map((v, i) => v - p[454][i])) / 160) : Math.max(1.5, sw / 90);
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
   ctx.globalAlpha = $('fade').value / 100; ctx.drawImage(face.photo, 0, 0); ctx.globalAlpha = 1;
+  if (on.has('body') && body) drawBody(body, sw, lw, !p);
+  if (p) drawFace(p, frame, lw);
+  for (const b of $('layers').children) b.setAttribute('aria-pressed', on.has(b.dataset.l));
+  $('layer-hint').textContent = [...on].map(k => HINTS[k]).join(' ') || 'Turn on a layer.';
+  $('asaro-box').hidden = !on.has('asaro') && !on.has('body');
+  $('fade-o').textContent = $('fade').value + '%'; $('size-o').textContent = $('size').value + '°';
+}
+
+// The mannequin: each form split into a light side and a shadow side, outlined like a quick plane sketch.
+function drawBody(b, sw, lw, withHead) {
+  const len = Math.hypot(L[0], L[1]) || 1, l2 = [L[0] / len, L[1] / len];
+  const form = f => {
+    ctx.fillStyle = 'rgba(255,250,238,.6)'; path(f.lit, true); ctx.fill();
+    ctx.fillStyle = `rgba(46,36,30,${(0.25 + 0.45 * f.strength).toFixed(2)})`; path(f.shade, true); ctx.fill();
+    ctx.strokeStyle = 'rgba(30,24,20,.8)'; ctx.lineWidth = lw; ctx.lineJoin = 'round';
+    path(f.lit, true); ctx.stroke(); path(f.shade, true); ctx.stroke();
+  };
+  for (const [a, c, wa, wc] of LIMBS) if (b[a] && b[c]) form(limb(b[a], b[c], wa * sw, wc * sw, l2));
+  for (const q of torso(b) || []) form(block(...q, l2));
+  if (withHead && b[BP.nose]) {                                // no face found: a simple ball for the head
+    const r = sw * 0.32, [x, y] = [b[BP.nose][0], b[BP.nose][1] - r * 0.35], away = Math.atan2(l2[1], l2[0]) + Math.PI;
+    ctx.fillStyle = 'rgba(255,250,238,.6)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(46,36,30,.5)'; ctx.beginPath(); ctx.arc(x, y, r, away - Math.PI / 2, away + Math.PI / 2); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(30,24,20,.8)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
+  }
+  const g = gesture(b);
+  if (g) { ctx.strokeStyle = '#d6452b'; ctx.lineWidth = lw * 2.6; ctx.lineCap = 'round'; path(smooth(g, 10)); ctx.stroke(); }
+}
+
+function drawFace(p, frame, lw) {
   if (on.has('asaro')) {
     for (let i = 0; i < tris.length; i++) {                  // each plane one flat value, lit from the chosen side
       const n = face.planes[face.of[i]].normal, v = Math.round(45 + 200 * Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]));
@@ -117,10 +166,6 @@ function draw() {
     ctx.strokeStyle = '#ff2d6f'; ctx.lineWidth = lw * 2.2;
     quiz.edges.forEach(([a, b]) => { path([p[a], p[b]]); ctx.stroke(); });
   }
-  for (const b of $('layers').children) b.setAttribute('aria-pressed', on.has(b.dataset.l));
-  $('layer-hint').textContent = [...on].map(k => HINTS[k]).join(' ') || 'Turn on a layer.';
-  $('asaro-box').hidden = !on.has('asaro');
-  $('fade-o').textContent = $('fade').value + '%'; $('size-o').textContent = $('size').value + '°';
 }
 
 // An edge is a border if the triangles on its two sides belong to different planes (or it's the mesh's edge).
@@ -133,6 +178,7 @@ function border(a, b, i) {
 // ---- Plane value quiz: how light is this plane in the photo, 1 (darkest) to 10 (lightest)? ----
 function newQuiz() {
   if (!face) return;
+  if (!face.p) { $('quiz-q').textContent = 'The plane quiz needs a face in the picture.'; return; }
   const total = face.planes.reduce((s, pl) => s + pl.area, 0), big = face.planes.map((pl, k) => [pl, k]).filter(([pl]) => pl.area > total * 0.02 && pl.value != null);
   if (!big.length) return;
   const [pl, k] = big[Math.floor(Math.random() * big.length)], vals = face.planes.filter(q => q.value != null && q.area > total * 0.01).map(q => q.value);
@@ -169,7 +215,7 @@ $('undo').addEventListener('click', () => { votes.pop(); keep(); tally(); });
 
 $('layers').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; on.has(b.dataset.l) ? on.delete(b.dataset.l) : on.add(b.dataset.l); draw(); });
 $('fade').addEventListener('input', draw);
-$('size').addEventListener('input', () => { if (face) { remakePlanes(); quiz = null; $('scale').hidden = true; draw(); } });
+$('size').addEventListener('input', () => { if (face?.p) { remakePlanes(); quiz = null; $('scale').hidden = true; draw(); } });
 $('pad').innerHTML = DIRECTIONS.map(d => (d ? `<button data-a="${d[1]}">${d[0]}</button>` : '<span>front</span>')).join('');
 $('pad').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { L = lightFromAngle(+b.dataset.a); draw(); } });
 const file = f => { if (f && f.type.startsWith('image/')) open(f, f.name); else say('That file is not an image.'); };
@@ -180,3 +226,6 @@ stage.addEventListener('dragleave', () => stage.classList.remove('over'));
 stage.addEventListener('drop', e => { e.preventDefault(); stage.classList.remove('over'); file(e.dataTransfer.files[0]); });
 window.addEventListener('paste', e => { const f = [...e.clipboardData.files].find(f => f.type.startsWith('image/')); if (f) file(f); });
 tally();
+
+// Open the reference you last chose on any Squint page.
+recall().then(async r => { if (r && !face) { await open(r.blob, r.name); if (face) say(`Opened your last reference (${r.name}). Choose image to use another.`); } });
