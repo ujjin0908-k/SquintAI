@@ -45,6 +45,7 @@ export async function teach(request, env, client) {
   const context = JSON.stringify(body.context ?? {});
   if (context.length > 4000) return json({ error: 'Too much context.' }, 400);
   const question = String(body.question ?? '').slice(0, 300);
+  if (!env.ANTHROPIC_API_KEY) return json({ error: 'The AI teacher isn\'t switched on yet (the site has no API key). Try again later.' }, 503);
   if (await overLimit(env, request.headers.get('cf-connecting-ip') || 'unknown'))
     return json({ error: 'The teacher has answered enough questions for today. Try again tomorrow.' }, 429);
 
